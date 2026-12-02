@@ -1,4 +1,16 @@
-.path-window-chrome:has(.pw-tabs){--surface:var(--bg,#111214);height:34px;background:#27282a;display:flex;align-items:end;gap:2px;pointer-events:auto;font:inherit;isolation:isolate}
+:root:has(.pw-tabs){
+  --path-titlebar-height:34px;
+  --path-titlebar-color:#202123;
+}
+/* Windows gives the root scrollbar its own strip beside fixed content. Paint
+   the caption into that strip and keep the scroll thumb below the window buttons. */
+@media not (display-mode:fullscreen){
+  :is(html,body):has(.pw-tabs)::-webkit-scrollbar:vertical{
+    background:linear-gradient(to bottom,var(--path-titlebar-color) 0 var(--path-titlebar-height),transparent var(--path-titlebar-height));
+  }
+  :is(html,body):has(.pw-tabs)::-webkit-scrollbar-track:vertical{margin-top:var(--path-titlebar-height)}
+}
+.path-window-chrome:has(.pw-tabs){--surface:var(--bg,#111214);height:var(--path-titlebar-height);background:var(--path-titlebar-color);display:flex;align-items:end;gap:2px;pointer-events:auto;font:inherit;isolation:isolate}
 .path-window-chrome .path-window-drag{position:static;inset:auto;flex:1;min-width:28px;width:auto;height:100%}
 .pw-tabs,.pw-plus,.pw-caption{-webkit-app-region:no-drag;app-region:no-drag}
 .pw-tabs{display:flex;align-items:end;gap:2px;min-width:0;height:100%;padding-inline:7px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}

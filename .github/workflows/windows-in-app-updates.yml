@@ -120,7 +120,7 @@ jobs:
           channel=path-windows-updates
           cd files
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" Path.Installer.exe windows-update.sigstore.json --target "$GITHUB_SHA" --prerelease --latest=false --title "Path $version for Windows" --notes "Path Desktop now has workspace tabs. Open Today with +, keep projects and canvases side by side in the tab strip, and close a tab with its close button or the middle mouse button."
+            gh release create "$tag" Path.Installer.exe windows-update.sigstore.json --target "$GITHUB_SHA" --prerelease --latest=false --title "Path $version for Windows" --notes "The desktop tab bar has a darker graphite finish. Its background now extends to the right window edge, with scrolling starting below the window controls."
           fi
           # Verify the versioned public assets before offering them to clients.
           url="https://github.com/$GH_REPO/releases/download/$tag"
