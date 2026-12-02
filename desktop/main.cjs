@@ -140,9 +140,12 @@ ipcMain.handle('path:account-cancel',event=>{if(!trusted(event)||!accounts)throw
 
 ipcMain.on('path:language',(event,value)=>{if(acceptLanguage(event,win,value))interfaceLanguage=value;});
 function external(url){try{const u=new URL(url);if(['https:','http:'].includes(u.protocol))shell.openExternal(u.href).catch(()=>{});}catch{}}
+const caption = require('./workspace-window.cjs');
+caption.installWindowControls(ipcMain, trusted);
 function createWindow(target={partition:null},show=true){
  const ses=target.partition?session.fromPartition(target.partition):session.defaultSession;configureSession(ses);
- const window=new BrowserWindow({width:1440,height:960,minWidth:760,minHeight:600,backgroundColor:'#101111',titleBarStyle:'hidden',titleBarOverlay:{color:'#101111',symbolColor:'#b8bab8',height:32},show:false,autoHideMenuBar:true,title:'Path 2.0',icon:path.join(__dirname,'build/path.png'),webPreferences:{session:ses,preload:path.join(__dirname,'preload.cjs'),additionalArguments:['--path-system-language='+app.getSystemLocale(),...(target.kind==='account'&&accountConfig.enabled?['--path-sharing']:[])],nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true}});
+ const window=new BrowserWindow({width:1440,height:960,minWidth:760,minHeight:600,backgroundColor:'#101111',frame:false,titleBarStyle:'hidden',show:false,autoHideMenuBar:true,title:'Path 2.0',icon:path.join(__dirname,'build/path.png'),webPreferences:{session:ses,preload:path.join(__dirname,'preload.cjs'),additionalArguments:['--path-system-language='+app.getSystemLocale(),...(target.kind==='account'&&accountConfig.enabled?['--path-sharing']:[])],nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true}});
+ caption.watchWindowSize(window);
  window.webContents.setWindowOpenHandler(({url})=>{external(url);return {action:'deny'};});
  window.webContents.on('will-navigate',(event,url)=>{if(url!==APP_URL){event.preventDefault();external(url);}});
  window.webContents.on('will-prevent-unload',event=>{const words=dialogText(interfaceLanguage);const choice=dialog.showMessageBoxSync(window,{type:'warning',buttons:words.slice(0,2),defaultId:0,cancelId:0,title:words[2],message:words[3]});if(choice===1)event.preventDefault();});

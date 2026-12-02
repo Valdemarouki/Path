@@ -362,6 +362,7 @@
     window.removeEventListener('pagehide',leavePage);
     document.removeEventListener('visibilitychange',poll);window.removeEventListener('online',poll);
     host.remove();
+    if(window.pathCaption)document.dispatchEvent(new Event('path-shared-tab-change'));
     for(const child of covered)child.removeAttribute('data-path-shared-covered');
     const list=document.querySelector(selector);
     if(restoreFocus){
@@ -376,6 +377,10 @@
     const covered=Math.max(0,Math.round(innerHeight-viewport.height-viewport.offsetTop));
     host.style.setProperty('--board-keyboard',covered+'px');
    }
+   if(window.pathCaption)host.pathTabSuspend=()=>{
+    if(busy||writes||editingNow())return false;
+    closeWorkspace(false);return true;
+   };
    function leavePage(){closeWorkspace(false);}
    function routeClick(event){
     if(event.target?.closest?.('[data-nav],#navigation [data-route],#navigation [data-add],#navigation a,[data-logout],[data-account-signout]'))leavePage();
@@ -526,6 +531,7 @@
     const doc=current.document,canvas=current.kind==='canvas',id=current.id;
     const editable=current.writable&&current.detailVersion===3;
     host.setAttribute('aria-label',doc.name);
+    if(window.pathCaption)document.dispatchEvent(new Event('path-shared-tab-change'));
     const heading=el('header');heading.className='workspace-heading';
     const title=el('h1',doc.name),meta=row(badge(current.kind),el('small',t(current.role)+(current.writable?'':' · '+t('view'))));
     feedback.textContent=saveText;meta.append(feedback);heading.append(title,meta);

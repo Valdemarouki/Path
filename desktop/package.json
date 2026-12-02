@@ -27,6 +27,7 @@
     "asar": true,
     "files": [
       "main.cjs",
+      "workspace-window.cjs",
       "preload.cjs",
       "native-language.cjs",
       "account-profiles.cjs",

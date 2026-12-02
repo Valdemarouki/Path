@@ -123,6 +123,8 @@ def prepare_asar(source, target, version, dependencies):
     mark_css = board_marker(sharing_css)
     html = html.replace(b'</head>', b'<style>' + mark_css.encode() + b'</style></head>', 1)
     html = html.replace(b'<script>', b'<script>\n' + (DESKTOP/'calendar-clock.js').read_bytes() + b'\n', 1)
+    last_script = html.rindex(b'</script>')
+    html = html[:last_script] + b'\n' + (DESKTOP/'workspace-tabs.js').read_bytes() + b'\n' + html[last_script:]
     new_scripts = re.findall(br'<script>(.*?)</script>',html,re.S)
     if len(new_scripts) != len(original_scripts):
         raise ValueError('Unexpected change in desktop script count')
@@ -137,7 +139,7 @@ def prepare_asar(source, target, version, dependencies):
     html = html.replace(policy,new_policy,1)
     if html.count(b'</head>') != 1:
         raise ValueError('Expected one desktop document head')
-    css = (UPDATER/'shortcut.css').read_bytes() + (DESKTOP/'profile-panel.css').read_bytes() + (DESKTOP/'calendar-clock.css').read_bytes()
+    css = (UPDATER/'shortcut.css').read_bytes() + (DESKTOP/'workspace-tabs.css').read_bytes() + (DESKTOP/'profile-panel.css').read_bytes() + (DESKTOP/'calendar-clock.css').read_bytes()
     entries['app/index.html'] = html.replace(b'</head>', b'<style>' + css + b'</style></head>')
     # The public runtime includes newer account/sync handlers than this checkout.
     # Import only the update preference and periodic check from the desktop host.
@@ -153,6 +155,18 @@ def prepare_asar(source, target, version, dependencies):
     new_handler = current_main[current_main.index("ipcMain.handle('path:sharing'"):current_main.index("ipcMain.handle('path:account-status'")]
     packed_main = packed_main[:first] + new_handler + packed_main[last:]
     packed_main = packed_main.replace("target.kind==='account'&&accountConfig.sharing?.enabled", "target.kind==='account'&&accountConfig.enabled")
+    # Take only the new chrome integration from source, preserving the shipped account bridge.
+    old_frame = "titleBarStyle:'hidden',titleBarOverlay:{color:'#101111',symbolColor:'#b8bab8',height:32}"
+    for old, new in [(old_frame, "frame:false,titleBarStyle:'hidden'"),
+                     ('function createWindow(target=', current_main[current_main.index('const caption = require('):current_main.index('function createWindow(target=')] + 'function createWindow(target='),
+                     (' window.webContents.setWindowOpenHandler', ' caption.watchWindowSize(window);\n window.webContents.setWindowOpenHandler')]:
+        if packed_main.count(old) != 1: raise ValueError('Unknown desktop chrome entry')
+        packed_main = packed_main.replace(old,new)
+    preload = (DESKTOP/'preload.cjs').read_bytes()
+    bridge = preload[preload.index(b"contextBridge.exposeInMainWorld('pathCaption'"):preload.index(b'const argument=')]
+    if entries['preload.cjs'].count(b'const argument=') != 1: raise ValueError('Unknown preload')
+    entries['preload.cjs'] = entries['preload.cjs'].replace(b'const argument=',bridge + b'const argument=')
+    entries['workspace-window.cjs'] = (DESKTOP/'workspace-window.cjs').read_bytes()
     entries['main.cjs'] = packed_main.encode()
     entries['cloud-sync/sharing-transport.cjs'] = (DESKTOP.parent / 'cloud-sync/sharing-transport.cjs').read_bytes()
     entries['update-engine.cjs'] = (UPDATER/'msi-engine.cjs').read_bytes()
