@@ -122,7 +122,7 @@ def prepare_asar(source, target, version, dependencies):
     html = html[:begin] + bundle('scripts').encode('utf8') + b'\n' + mount.encode() + html[finish:]
     mark_css = board_marker(sharing_css)
     html = html.replace(b'</head>', b'<style>' + mark_css.encode() + b'</style></head>', 1)
-    html = html.replace(b'<script>', b'<script>\n' + (DESKTOP/'calendar-clock.js').read_bytes() + b'\n', 1)
+    html = html.replace(b'<script>', b'<script>\n' + (DESKTOP/'workspace-scroll.js').read_bytes() + b'\n' + (DESKTOP/'calendar-clock.js').read_bytes() + b'\n', 1)
     last_script = html.rindex(b'</script>')
     html = html[:last_script] + b'\n' + (DESKTOP/'workspace-tabs.js').read_bytes() + b'\n' + html[last_script:]
     new_scripts = re.findall(br'<script>(.*?)</script>',html,re.S)

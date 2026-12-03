@@ -85,8 +85,8 @@
     const width=node.getBoundingClientRect().width, opacity=getComputedStyle(node).opacity;
     node.getAnimations?.().forEach(a=>a.cancel());
     if(reduced()||!node.animate){end?.();return;}
-    const wide={width:width+'px',opacity,transform:'translateY(0)'};
-    const narrow={width:'0px',opacity:0,transform:'translateY(3px)'};
+    const wide={flexBasis:width+'px',minWidth:Math.min(78,width)+'px',opacity,transform:'translateY(0)'};
+    const narrow={flexBasis:'0px',minWidth:'0px',opacity:0,transform:'translateY(3px)'};
     const a=node.animate(opening?[narrow,wide]:[wide,narrow],{duration:opening?235:180,easing:'cubic-bezier(.22,.75,.22,1)',fill:'both'});
     a.onfinish=()=>{end?.();a.cancel();};
   }
@@ -122,12 +122,12 @@
     active.inside=[...document.querySelectorAll('.workflow-scroll,.calendar-scroll,.board-col')].map(e=>[e.scrollLeft,e.scrollTop]);
     pending=null;sequence++;return true;
   }
-  function show(t){
+  function show(t, focusTab=true){
     active=t;remember(t);const token=++sequence,ref=t.shared;
     pending=ref?{tab:t,ref}:null;restoring=true;
     try{pathProfileOpen=false;view=t.route;pathApplyRouteState(view,t.state);render();}finally{restoring=false;}
     capture();draw();
-    const n=nodes.get(t);n.open.focus({preventScroll:true});n.el.scrollIntoView({block:'nearest',inline:'nearest'});
+    const n=nodes.get(t);if(focusTab)n.open.focus({preventScroll:true});n.el.scrollIntoView({block:'nearest',inline:'nearest'});
     window.scrollTo(0,t.scroll||0);
     document.querySelectorAll('.workflow-scroll,.calendar-scroll,.board-col').forEach((e,i)=>{const a=t.inside?.[i];if(a){e.scrollLeft=a[0];e.scrollTop=a[1];}});
     const input=document.querySelector('#note-body');if(input&&t.caret){input.setSelectionRange?.(t.caret[0],t.caret[1]);input.scrollTop=t.caret[2]||0;}
@@ -219,11 +219,11 @@
   const persistRoute=pathPersistNavigation;
   pathPersistNavigation=function(){persistRoute();if(!restoring){capture();draw();}};
   document.addEventListener('path-shared-tab-change',()=>{if(!restoring){capture();draw();}});
-  if(initial?.tabs?.length)show(active);else draw();
+  if(initial?.tabs?.length)show(active,false);else draw();
   // Shared workspaces dispose their editors on pagehide. Keep their saved route
   // intact while that disposal dispatches its ordinary workspace-closed event.
   window.addEventListener('pagehide',()=>{
     active.scroll=window.scrollY;capture();saveTabs();restoring=true;
   },true);
-  window.addEventListener('pageshow',event=>{if(event.persisted){restoring=false;show(active);}});
+  window.addEventListener('pageshow',event=>{if(event.persisted){restoring=false;show(active,false);}});
 })();

@@ -14,7 +14,7 @@ html=html.replace('</head>', '<style>'+fs.readFileSync(path.join(__dirname,'wind
 // Keep contextual editors below the native controls without changing web builds.
 html=html.replace('top:Math.max(pad,Math.min(anchor?anchor.top:', 'top:Math.max(44,Math.min(anchor?anchor.top:');
 // Append within the existing script to preserve the two-script packaging contract.
-html = html.replace('<script>', () => '<script>\n' + fs.readFileSync(path.join(__dirname,'calendar-clock.js'),'utf8') + '\n');
+html = html.replace('<script>', () => '<script>\n' + fs.readFileSync(path.join(__dirname,'workspace-scroll.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'calendar-clock.js'),'utf8') + '\n');
 const sharingPath=name=>path.join(__dirname,'../collaboration',name);
 const sharingAssets=require('../collaboration/client-assets.json');
 const bundleSharing=kind=>sharingAssets[kind].map(name=>fs.readFileSync(sharingPath(name),'utf8').replace(/\r\n/g,'\n')).join('\n');

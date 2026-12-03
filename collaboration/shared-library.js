@@ -48,6 +48,11 @@
 
  function mount({rpc:transport,local,mobile=false,language,css,cssUrl,applyCanvasChange}){
   if(!transport || !globalThis.customElements || customElements.get('path-shared-library'))return;
+  function createShadow(host){
+   const root=host.attachShadow({mode:'open'});
+   window.pathDesktopScrollRoot?.(root);
+   return root;
+  }
   const sheet=()=>{if(!cssUrl)return el('style',css);const n=el('link');n.rel='stylesheet';n.href=cssUrl;return n;};
   const t=k=>labels[k][{ru:1,es:2,pl:3}[language?.()]||0];
   function message(e){const code=String(e?.message||e);for(const [key,value] of Object.entries({SHARE_READ_ONLY:'view',SHARE_RATE:'rate',SHARE_DENIED:'denied',SHARE_CONFLICT:'conflict',SHARE_INVALID:'invalid',SHARE_VERSION:'oldService',SHARE_ACCOUNT:'unknown',SHARE_SUBSCRIPTION:'unavailable'}))if(code.includes(key))return t(value);return t('network');}
@@ -197,7 +202,7 @@
   // Keep the confirmation alive across library polling, account updates and application repaints.
   async function confirmCanvas(action,resource,after){
    if(activeConfirmation||!resource?.id||resource.kind!=='canvas'||!resource.owner)return;
-   const host=el('div'),shadow=host.attachShadow({mode:'open'}),dialog=el('dialog');
+   const host=el('div'),shadow=createShadow(host),dialog=el('dialog');
    const title=el('h2',resource.document?.name||resource.name),description=el('p',t(action==='make-private'?'confirmPrivate':'confirmDelete'));
    const warning=el('p'),yes=btn(t(action),submit),cancel=btn(t('cancel'),dismiss);
    dialog.className='shared-canvas-confirm';title.id='shared-canvas-choice';description.id='shared-canvas-consequence';
@@ -296,7 +301,7 @@
    host.dataset.pathSharedWorkspace=initial.id;
    host.setAttribute('role','region');
    host.setAttribute('aria-label',initial.document.name);
-   const shadow=host.attachShadow({mode:'open'}),d=el('div');
+   const shadow=createShadow(host),d=el('div');
    d.className='shared-workspace';shadow.append(sheet(),d);
    let current=initial,editing=null,busy=false,epoch=0,stopped=false,peopleOpen=false,polling=false,needsPaint=false;
    const note=el('p');note.setAttribute('role','status');note.className='error';
@@ -635,7 +640,7 @@
   class ShareEntry extends HTMLElement{
    connectedCallback(){
     if(this.shadowRoot)return;
-    const root=this.attachShadow({mode:'open'}),status=el('small'),kind=this.getAttribute('kind'),sourceId=this.dataset.source;
+    const root=createShadow(this),status=el('small'),kind=this.getAttribute('kind'),sourceId=this.dataset.source;
     status.setAttribute('role','status');
     const button=btn(t('shareButton'),async()=>{
      button.disabled=true;status.textContent='';
@@ -662,7 +667,7 @@
   customElements.define('path-share-entry',ShareEntry);
   class SharedLibrary extends HTMLElement{
    connectedCallback(){
-    if(!this.shadowRoot)this.attachShadow({mode:'open'});this.last='';this.turn=(this.turn||0)+1;this.pendingLoad=null;
+    if(!this.shadowRoot)createShadow(this);this.last='';this.turn=(this.turn||0)+1;this.pendingLoad=null;
     this.load();this.timer=setInterval(()=>{if(!document.hidden&&!activeWorkspace&&!this.loading)this.load();},4000);
    }
    disconnectedCallback(){clearInterval(this.timer);this.turn++;}
