@@ -1,6 +1,6 @@
 :root:has(.pw-tabs){
   --path-titlebar-height:34px;
-  --path-titlebar-color:#202123;
+  --path-titlebar-color:#161719;
 }
 /* Windows gives the root scrollbar its own strip beside fixed content. Paint
    the caption into that strip and keep the scroll thumb below the window buttons. */
@@ -15,7 +15,7 @@
 .pw-tabs,.pw-plus,.pw-caption{-webkit-app-region:no-drag;app-region:no-drag}
 .pw-tabs{display:flex;align-items:end;gap:2px;min-width:0;height:100%;padding-inline:7px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .pw-tab{flex:0 1 200px;width:200px;min-width:78px;position:relative;display:flex;align-items:center;max-width:200px;height:30px;padding:0 3px 0 0;background:transparent;color:#aaa;border-radius:7px 7px 0 0}
-.pw-tab:not(.current):hover{background:#323335;color:#eee}
+.pw-tab:not(.current):hover{background:#232426;color:#eee}
 .pw-tab.current{background:var(--surface);color:#f3f3f3;z-index:1}
 .pw-tab.current::before,.pw-tab.current::after{content:'';position:absolute;bottom:0;width:7px;height:7px;pointer-events:none}
 .pw-tab.current::before{right:100%;background:radial-gradient(circle at top left,transparent 6.5px,var(--surface) 7px)}
@@ -29,7 +29,7 @@
 .pw-tab:is(.current,:hover,:focus-within) .pw-close{opacity:1;pointer-events:auto}
 .pw-plus{align-self:center}.pw-caption{display:flex;align-items:center;height:100%;gap:1px;padding:0 3px}
 .pw-caption button{width:42px;height:28px;border-radius:5px;padding:0}
-.path-window-chrome :is(.pw-plus,.pw-close,.pw-caption button):hover{background:#444547;color:white}
+.path-window-chrome :is(.pw-plus,.pw-close,.pw-caption button):hover{background:#303133;color:white}
 .pw-tab[inert]{pointer-events:none}
 @media(hover:none){.pw-tab .pw-close{opacity:1;pointer-events:auto}}
 @media(display-mode:fullscreen){.path-window-chrome:has(.pw-tabs){display:none}}

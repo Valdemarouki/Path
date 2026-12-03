@@ -120,7 +120,7 @@ jobs:
           channel=path-windows-updates
           cd files
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" Path.Installer.exe windows-update.sigstore.json --target "$GITHUB_SHA" --prerelease --latest=false --title "Path $version for Windows" --notes "Workspace tabs resize as you open and close them. Restoring a session no longer focuses the first tab button on startup. Scrollbars fade in while scrolling and fade out when idle."
+            gh release create "$tag" Path.Installer.exe windows-update.sigstore.json --target "$GITHUB_SHA" --prerelease --latest=false --title "Path $version for Windows" --notes "A darker title bar blends into the planner, with softer hover highlights for tabs and window controls."
           fi
           # Verify the versioned public assets before offering them to clients.
           url="https://github.com/$GH_REPO/releases/download/$tag"
