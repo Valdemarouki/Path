@@ -22,12 +22,17 @@ def build(work):
     source = work / 'base.asar'
     with zipfile.ZipFile(ROOT / 'release/windows-rc22/payload.zip') as archive:
         source.write_bytes(archive.read('app.asar'))
-    version = (UPDATES / 'version.txt').read_text().strip()
+    version = '2.0.0-rc.38'
     target = work / 'app.asar'
     desktop.prepare_asar(source, target, version, ROOT / 'desktop/windows-updates/node_modules')
     contents = desktop.unpack(target.read_bytes())
     main = contents['main.cjs'].decode()
     for old, new in [
+        ("const APP_URL=", "const startup=require('./mac-startup.cjs');\nconst APP_URL="),
+        ("return net.fetch(pathToFileURL(path.join(__dirname,'app/index.html')).href);",
+         "return startup.plannerDocument();"),
+        ("window.once('ready-to-show',()=>window.show());window.loadURL(APP_URL).then(broadcast).catch(()=>{});",
+         "void startup.openPlanner(window,APP_URL,broadcast);"),
         ("'Path-Paperclip-Test'", "'Path'"),
         ("app.setAppUserModelId('local.path.paperclip.test');", ""),
         ("frame:false,titleBarStyle:'hidden'", "titleBarStyle:'hiddenInset',trafficLightPosition:{x:14,y:10}"),
@@ -36,6 +41,7 @@ def build(work):
     ]:
         main = replace_once(main, old, new)
     contents['main.cjs'] = main.encode()
+    contents['mac-startup.cjs'] = (ROOT / 'release/macos/startup.cjs').read_bytes()
     contents['mac-menu.cjs'] = (ROOT / 'release/macos/menu.cjs').read_bytes()
     contents['account-vault.cjs'] = (ROOT / 'desktop/account-vault.cjs').read_bytes()
     package = json.loads(contents['package.json'])

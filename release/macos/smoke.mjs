@@ -1,3 +1,4 @@
+import {PNG} from 'pngjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -5,6 +6,15 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {chromium} from 'playwright-core';
 
 const binary = process.argv[2];
+async function checkPaint(page) {
+  const {width, height, data} = PNG.sync.read(await page.screenshot());
+  let lit = 0;
+  // Exclude the title bar and look for foreground pixels in the planner itself.
+  for (let i=64*width*4; i<width*height*4; i+=4) {
+    if (data[i]>110 && data[i+1]>110 && data[i+2]>110) lit++;
+  }
+  assert.ok(lit>500, 'Planner content was black in the rendered frame: ' + lit);
+}
 async function run(restored) {
   const app = spawn(binary,['--remote-debugging-port=9323'],{stdio:'inherit'});
   const exited = once(app,'exit');
@@ -23,6 +33,7 @@ async function run(restored) {
     assert.equal(await page.locator('.pw-caption').isVisible(),false);
     assert.equal(await page.evaluate(async()=>(await window.pathDesktop.accounts.status()).configured),true);
     assert.equal(await page.evaluate(async()=>(await window.pathDesktop.updates.status()).supported),false);
+    await checkPaint(page);
     if(!restored){
       await page.keyboard.press('Meta+t');
       assert.equal(await page.locator('.pw-tab:not([inert])').count(),2);

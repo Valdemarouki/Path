@@ -1,7 +1,7 @@
 name: macOS desktop preview
 on:
   push:
-    branches: [release/macos-desktop]
+    branches: [release/macos-desktop, release/mac-intel-display]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,9 +14,6 @@ jobs:
           - runner: macos-15-intel
             cpu: Intel
             arch: x64
-          - runner: macos-15
-            cpu: Apple-Silicon
-            arch: arm64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
@@ -59,3 +56,26 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 30
+
+  publish-intel:
+    if: github.ref == 'refs/heads/release/mac-intel-display'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Path-Mac-Intel
+          path: packages
+      - name: Publish the tested Intel preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd packages
+          files=(Path-Mac-Intel.*)
+          test "${#files[@]}" -eq 1
+          sha256sum "${files[0]}" > SHA256SUMS.txt
+          gh release create path-macos-intel-2.0.0-rc.38 "${files[0]}" SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --latest=false --title "Path Desktop for Intel Mac · RC38" --notes "Intel graphics compatibility preview. Requires macOS 13 or later. This preview has not been notarized by Apple."
