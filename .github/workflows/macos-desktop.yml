@@ -1,0 +1,55 @@
+name: macOS desktop preview
+on:
+  push:
+    branches: [release/macos-desktop]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            cpu: Intel
+            arch: x64
+          - runner: macos-15
+            cpu: Apple-Silicon
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare dependencies
+        run: |
+          npm ci --prefix desktop/windows-updates --ignore-scripts --no-audit --no-fund
+          npm ci --prefix release/macos --ignore-scripts --no-audit --no-fund
+      - name: Build Path disk image
+        run: |
+          test "$(node -p 'process.arch')" = "${{ matrix.arch }}"
+          bash release/macos/build.sh "$RUNNER_TEMP/build"
+      - name: Launch installed Path and verify persistence
+        run: |
+          work="$RUNNER_TEMP/build"
+          mount="$RUNNER_TEMP/path-volume"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$work/Path-${{ matrix.arch }}.dmg"
+          ditto "$mount/Path.app" "$RUNNER_TEMP/Path.app"
+          hdiutil detach "$mount"
+          codesign --verify --deep --strict "$RUNNER_TEMP/Path.app"
+          node release/macos/smoke.mjs "$RUNNER_TEMP/Path.app/Contents/MacOS/Path"
+          mkdir "$RUNNER_TEMP/verified"
+          cp "$work/Path-${{ matrix.arch }}.dmg" "$RUNNER_TEMP/verified/Path-Mac-${{ matrix.cpu }}.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Path-Mac-${{ matrix.cpu }}
+          path: ${{ runner.temp }}/verified/*.dmg
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30

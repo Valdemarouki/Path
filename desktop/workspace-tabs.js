@@ -2,6 +2,8 @@
 (() => {
   const bar = document.querySelector('.path-window-chrome');
   if (!bar || !window.pathCaption) return;
+  const mac = navigator.platform.startsWith('Mac');
+  if(mac)bar.classList.add('pw-mac');
   const key = STORE + '-desktop-tabs-v1';
   const words = {
     en:['New tab','Close tab','Minimize','Maximize','Restore','Close window','Finish the current edit before switching tabs.','Open in new tab','Shared'],
@@ -28,7 +30,7 @@
   const captions=['minimize','maximize','close'].map(action=>button('',controls,()=>window.pathCaption.action(action).catch(()=>{}),action));
   let maximized=false;
   function paintCaption(value){maximized=value;captions[1].innerHTML=glyph(value?'restore':'maximize');captionLabels();}
-  function captionLabels(){const w=labels();[w[2],w[maximized?4:3],w[5]].forEach((v,i)=>label(captions[i],v));label(plus,w[0]+' (Ctrl+T)');}
+  function captionLabels(){const w=labels();[w[2],w[maximized?4:3],w[5]].forEach((v,i)=>label(captions[i],v));label(plus,w[0]+(mac?' (⌘T)':' (Ctrl+T)'));}
   window.pathCaption.onSize(paintCaption);
   window.pathCaption.action('state').then(paintCaption).catch(()=>{});
   const pages={today:'Today',calendar:'Calendar',sport:'Sport',projects:'Projects',canvas:'Canvas',habits:'Habits',notes:'Notes',progress:'Progress',settings:'Settings'};

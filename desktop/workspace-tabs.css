@@ -35,3 +35,9 @@
 @media(display-mode:fullscreen){.path-window-chrome:has(.pw-tabs){display:none}}
 .pw-icon,.pw-mark{display:inline-flex}.pw-mark:empty{display:none}.pw-mark svg{width:12px}
 .pw-menu{position:fixed;z-index:2147483646;padding:8px 14px;background:#28292b;color:#eee;border:1px solid #494a4b;border-radius:6px;cursor:pointer}
+
+.path-window-chrome.pw-mac{padding-left:78px}
+.pw-mac .pw-caption{display:none}
+@media(display-mode:fullscreen){
+  .path-window-chrome.pw-mac:has(.pw-tabs){display:flex;padding-left:0}
+}
