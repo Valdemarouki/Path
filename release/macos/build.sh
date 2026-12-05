@@ -26,7 +26,16 @@ codesign --verify --deep --strict --verbose=2 "$app"
 lipo -archs "$app/Contents/MacOS/Path"
 /usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist"
 mkdir "$work/image"
-ditto "$app" "$work/image/Path.app"
+mv "$app" "$work/image/Path.app"
 ln -s /Applications "$work/image/Applications"
-hdiutil create -quiet -volname Path -format UDZO -srcfolder "$work/image" "$work/Path-$arch.dmg"
-hdiutil verify "$work/Path-$arch.dmg"
+name="Path-$arch"
+if hdiutil create -fs HFS+ -volname Path -format UDZO -srcfolder "$work/image" "$work/$name.dmg" &&
+   hdiutil verify "$work/$name.dmg"; then
+  echo dmg > "$work/format"
+else
+  # The hosted Intel disk-image service can be unavailable. A ditto archive
+  # preserves the same signed bundle, symlinks, executable bits and resources.
+  ditto -c -k --sequesterRsrc --keepParent "$work/image/Path.app" "$work/$name.zip"
+  unzip -tq "$work/$name.zip"
+  echo zip > "$work/format"
+fi

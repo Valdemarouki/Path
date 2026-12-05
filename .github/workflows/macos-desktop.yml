@@ -38,18 +38,24 @@ jobs:
       - name: Launch installed Path and verify persistence
         run: |
           work="$RUNNER_TEMP/build"
-          mount="$RUNNER_TEMP/path-volume"
-          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$work/Path-${{ matrix.arch }}.dmg"
-          ditto "$mount/Path.app" "$RUNNER_TEMP/Path.app"
-          hdiutil detach "$mount"
+          format="$(cat "$work/format")"
+          archive="$work/Path-${{ matrix.arch }}.$format"
+          if [[ "$format" == dmg ]]; then
+            mount="$RUNNER_TEMP/path-volume"
+            hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$archive"
+            ditto "$mount/Path.app" "$RUNNER_TEMP/Path.app"
+            hdiutil detach "$mount"
+          else
+            ditto -x -k "$archive" "$RUNNER_TEMP"
+          fi
           codesign --verify --deep --strict "$RUNNER_TEMP/Path.app"
           node release/macos/smoke.mjs "$RUNNER_TEMP/Path.app/Contents/MacOS/Path"
           mkdir "$RUNNER_TEMP/verified"
-          cp "$work/Path-${{ matrix.arch }}.dmg" "$RUNNER_TEMP/verified/Path-Mac-${{ matrix.cpu }}.dmg"
+          cp "$archive" "$RUNNER_TEMP/verified/Path-Mac-${{ matrix.cpu }}.$format"
       - uses: actions/upload-artifact@v4
         with:
           name: Path-Mac-${{ matrix.cpu }}
-          path: ${{ runner.temp }}/verified/*.dmg
+          path: ${{ runner.temp }}/verified/Path-Mac-*
           compression-level: 0
           if-no-files-found: error
           retention-days: 30
