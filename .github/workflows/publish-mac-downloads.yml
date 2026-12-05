@@ -1,0 +1,44 @@
+name: Publish tested Mac downloads
+on:
+  push:
+    branches: [release/macos-downloads]
+    paths: [.github/workflows/publish-mac-downloads.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_SHA: 124e6bf0e1855ac8d12f8eaf2057b7eb31b96eb9
+      TAG: path-macos-2.0.0-rc.37
+    steps:
+      - name: Fetch installation-tested disk images
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47543220092
+          pattern: Path-Mac-*
+          merge-multiple: true
+          path: packages
+      - name: Verify and publish both images
+        working-directory: packages
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/actions/runs/47543220092" --jq '.head_sha + " " + .conclusion')" = "$SOURCE_SHA success"
+          cat > "$RUNNER_TEMP/mac-checksums" <<'HASHES'
+          44ea3c5a1126c2e071cece32ae5fd30189fe3284431de873e00ddb6e010d4faf  Path-Mac-Intel.dmg
+          1d0039a0771a52c4a887250def822a696d8bedbe8fc70af7d595cf30bb2a1e49  Path-Mac-Apple-Silicon.dmg
+          HASHES
+          sha256sum -c "$RUNNER_TEMP/mac-checksums"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" Path-Mac-Intel.dmg Path-Mac-Apple-Silicon.dmg --target "$SOURCE_SHA" --draft --prerelease --latest=false --title "Path Desktop for Mac · 2.0.0 RC37" --notes "Preview for macOS 13 or later. Choose the disk image for your processor. Both builds were tested on macOS 15. These preview builds have not been notarized by Apple."
+          fi
+          mkdir "$RUNNER_TEMP/mac-downloads"
+          gh release download "$TAG" --pattern '*.dmg' --dir "$RUNNER_TEMP/mac-downloads"
+          (cd "$RUNNER_TEMP/mac-downloads" && sha256sum -c "$RUNNER_TEMP/mac-checksums")
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
+            gh release edit "$TAG" --draft=false --prerelease --latest=false
+          fi
