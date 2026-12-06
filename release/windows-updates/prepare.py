@@ -76,7 +76,7 @@ def pack(entries):
     return struct.pack('<4I',4,4+length,length,len(encoded)) + encoded + bytes(length-4-len(encoded)) + payload
 
 
-def prepare_asar(source, target, version, dependencies):
+def prepare_asar(source, target, version, dependencies, *, portrait_module=None):
     blob = source.read_bytes()
     if digest(blob) != BASE_FILES['resources/app.asar']:
         raise ValueError('Expected the exact published RC22 planner')
@@ -125,6 +125,12 @@ def prepare_asar(source, target, version, dependencies):
     html = html.replace(b'<script>', b'<script>\n' + (DESKTOP/'workspace-scroll.js').read_bytes() + b'\n' + (DESKTOP/'calendar-clock.js').read_bytes() + b'\n', 1)
     last_script = html.rindex(b'</script>')
     html = html[:last_script] + b'\n' + (DESKTOP/'workspace-tabs.js').read_bytes() + b'\n' + html[last_script:]
+    if portrait_module is not None:
+        start = html.index(b'/* Motion Master v5: one shell canvas')
+        end = html.index(b'\nrender();', html.index(b"matchMedia('(prefers-reduced-motion: reduce)').addEventListener", start)) + len(b'\nrender();')
+        if digest(html[start:end] + b'\n') != 'da546f7336aed9d2661d032778332406812ddd1610b702bbe71e096f0151703a':
+            raise ValueError('Review the original portrait renderer before replacing it')
+        html = html[:start] + portrait_module.rstrip() + html[end:]
     new_scripts = re.findall(br'<script>(.*?)</script>',html,re.S)
     if len(new_scripts) != len(original_scripts):
         raise ValueError('Unexpected change in desktop script count')

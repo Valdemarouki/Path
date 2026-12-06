@@ -22,9 +22,10 @@ def build(work):
     source = work / 'base.asar'
     with zipfile.ZipFile(ROOT / 'release/windows-rc22/payload.zip') as archive:
         source.write_bytes(archive.read('app.asar'))
-    version = '2.0.0-rc.38'
+    version = '2.0.0-rc.39'
     target = work / 'app.asar'
-    desktop.prepare_asar(source, target, version, ROOT / 'desktop/windows-updates/node_modules')
+    desktop.prepare_asar(source, target, version, ROOT / 'desktop/windows-updates/node_modules',
+                         portrait_module=(ROOT / 'portrait.js').read_bytes())
     contents = desktop.unpack(target.read_bytes())
     main = contents['main.cjs'].decode()
     for old, new in [

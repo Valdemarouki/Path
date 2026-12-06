@@ -127,7 +127,9 @@
   function show(t, focusTab=true){
     active=t;remember(t);const token=++sequence,ref=t.shared;
     pending=ref?{tab:t,ref}:null;restoring=true;
-    try{pathProfileOpen=false;view=t.route;pathApplyRouteState(view,t.state);render();}finally{restoring=false;}
+    try{pathProfileOpen=false;view=t.route;pathApplyRouteState(view,t.state);
+      if(mac && typeof PathPortrait!=='undefined' && PathPortrait.renderTab)PathPortrait.renderTab(render);
+      else render();}finally{restoring=false;}
     capture();draw();
     const n=nodes.get(t);if(focusTab)n.open.focus({preventScroll:true});n.el.scrollIntoView({block:'nearest',inline:'nearest'});
     window.scrollTo(0,t.scroll||0);

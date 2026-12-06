@@ -16,7 +16,31 @@ const PathPortrait={canvas:null,ctx:null,points:[],key:null,shapeKey:null,rectKe
  suspend(){if(this.layoutFrame!==null)cancelAnimationFrame(this.layoutFrame);this.layoutFrame=null;if(this.suspendedAt===null)this.suspendedAt=performance.now();this.stop();},
  resume(){if(this.suspendedAt===null)return;const paused=performance.now()-this.suspendedAt;if(this.transition)this.transition.start+=paused;if(this.pulse)this.pulse.start+=paused;this.suspendedAt=null;},
  measure(){const el=document.querySelector('.portrait-anchor');if(el!==this.anchor){this.resizeObserver?.disconnect();this.anchor=el;if(el&&typeof ResizeObserver!=='undefined'){this.resizeObserver??=new ResizeObserver(()=>this.sync());this.resizeObserver.observe(el);}}if(!el)return null;const r=el.getBoundingClientRect();if(!(r.width>0&&r.height>0))return {pending:true};const s=Math.min(r.width/371,r.height/486);return {rect:{left:r.left,top:r.top,width:r.width,height:r.height},key:el.dataset.portrait,rectKey:[r.left,r.top,r.width,r.height].map(x=>x.toFixed(2)).join(','),points:PATH_PARTICLES[el.dataset.portrait]?.map(p=>[r.left+(r.width-371*s)/2+p[0]*s,r.top+(r.height-486*s)/2+p[1]*s,p[2]*s,1])};},
- sync(){if(!this.ensure())return;const target=this.measure(),key=target?.key||null,rectKey=target?.rectKey||'',reduced=reducedPortraitMotion();
+ // A desktop tab restores its own page immediately. Wait for the final DOM
+ // before measuring its portrait; nested render hooks can request it several times.
+ renderTab(restore){
+  const previous=this.key;
+  this.deferTabLayout=true;
+  try { restore(); } finally { this.deferTabLayout=false; }
+  if(!this.ensure())return;
+  const target=this.measure();
+  if(document.hidden||target?.pending){this.sync();return;}
+  this.stop();
+  this.tabReveal?.cancel();
+  this.resume();
+  this.transition=null;this.pulse=null;
+  this.key=target?.key||null;
+  this.layoutRect=target?.rect||null;this.rectKey=target?.rectKey||'';
+  this.points=target?.points||[];this.reduced=reducedPortraitMotion();
+  this.state=this.key?(this.reduced?'REDUCED_STATIC':'VISIBLE'):'NONE';
+  if(this.key)this.shapeKey=this.key;
+  this.draw();
+  if(this.key&&previous!==this.key&&!this.reduced){
+   this.tabReveal=this.canvas.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'});
+  }
+  this.schedulePulse();
+ },
+ sync(){if(this.deferTabLayout||!this.ensure())return;const target=this.measure(),key=target?.key||null,rectKey=target?.rectKey||'',reduced=reducedPortraitMotion();
   document.body.dataset.uiMotion=reduced?'off':'on';
   if(document.hidden){this.suspend();return;}
   if(target?.pending){this.suspend();if(this.layoutRetries++<10)this.timer=setTimeout(()=>{this.timer=null;this.sync();},100);return;}
@@ -62,6 +86,17 @@ const PathPortrait={canvas:null,ctx:null,points:[],key:null,shapeKey:null,rectKe
   const parent=local?host:document.body;
   if(this.canvas.parentElement!==parent)parent.appendChild(this.canvas);
   this.canvas.style.position=local?'absolute':'fixed';
+  const rect=!local&&!this.transition?this.layoutRect:null;
+  this.canvas.style.left=rect?rect.left+'px':'0px';
+  this.canvas.style.top=rect?rect.top+'px':'0px';
+  if(rect){
+   this.canvas.dataset.surface='portrait';
+   return {width:rect.width,height:rect.height,left:rect.left,top:rect.top};
+  }
+  if(!this.key&&!this.transition){
+   this.canvas.dataset.surface='empty';
+   return {width:1,height:1,left:0,top:0};
+  }
   this.canvas.dataset.surface=local?(todayLocal?'today-local':'sport-local'):'viewport';
   return local?{local:true,width:this.layoutRect.width,height:this.layoutRect.height,left:this.transition?this.layoutRect.left:0,top:this.transition?this.layoutRect.top:0}:{width:window.innerWidth,height:window.innerHeight,left:0,top:0};
  },

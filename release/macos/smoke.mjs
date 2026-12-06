@@ -37,6 +37,13 @@ async function run(restored) {
     if(!restored){
       await page.keyboard.press('Meta+t');
       assert.equal(await page.locator('.pw-tab:not([inert])').count(),2);
+      await page.locator('[data-nav="projects"]').first().click();
+      const tabs=page.locator('.pw-open');
+      await tabs.nth(0).click();
+      await page.waitForFunction(()=>view==='today' && !PathPortrait.transition && PathPortrait.points.length>0);
+      await tabs.nth(1).click();
+      await page.waitForFunction(()=>view==='projects' && !PathPortrait.transition);
+      await checkPaint(page);
       await page.keyboard.press('Meta+w');
       assert.equal(await page.locator('.pw-tab:not([inert])').count(),1);
       const ok=await page.evaluate(()=>{
